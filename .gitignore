@@ -1,0 +1,8 @@
+node_modules/
+target/
+venv/
+.env
+.venv/
+__pycache__/
+*.pyc
+.venv/

@@ -1,0 +1,24 @@
+altgraph==0.17.5
+cffi==2.1.1
+-e git+https://github.com/abhishekraju263/ClickSync_MIDI_Clk_Metronome_Generator@f1bcef2e4a2f6f0983b4ff35cc7b1dd604b3facd#egg=click_sync
+colorama==0.4.6
+iniconfig==2.3.1
+numpy==2.5.5
+packaging==26.4
+pefile==2024.8.26
+pluggy==1.7.0
+pycparser==3.12
+Pygments==2.21.0
+pyinstaller==6.22.3
+pyinstaller-hooks-contrib==2026.11
+PySide6==6.12.1
+PySide6_Addons==6.12.1
+PySide6_Essentials==6.12.1
+PySide6_Pdf==6.12.1.140
+PySide6_WebEngine==6.12.1.140
+pytest==9.2.0
+python-rtmidi==1.5.8
+pywin32-ctypes==0.2.3
+setuptools==84.2.1
+shiboken6==6.12.1
+sounddevice==0.5.6
