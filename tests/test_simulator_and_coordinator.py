@@ -377,6 +377,78 @@ def test_resync_on_clock_without_continue():
     assert engine.get_transport_snapshot().is_playing is True
 
 
+def test_resync_keeps_present_tempo_when_device_returns():
+    MockRtMidiBackend.available_ports = ["Keyboard A"]
+    MockRtMidiBackend.active_instance = None
+
+    source = RtMidiSource(midi_in_factory=MockRtMidiBackend)
+    engine = TrackingFakeEngine()
+    coord = SyncCoordinator(engine, initial_bpm=120.0)
+    coord.attach_midi_source(source, port_index=0, is_simulated=False)
+    MockRtMidiBackend.active_instance.emit([MIDI_START])
+    deadline = time.monotonic() + 0.5
+    while time.monotonic() < deadline:
+        MockRtMidiBackend.active_instance.emit([MIDI_CLOCK])
+        time.sleep(0.005)
+
+    # Tempo change while running: the click engine is at 133, which may differ
+    # from the tracker's clock-derived estimate.
+    engine.set_bpm(133.0)
+    stops_before = engine.stops
+
+    MockRtMidiBackend.available_ports = []
+    assert coord.poll_midi_connection() == "lost"
+    assert engine.stops == stops_before
+
+    time.sleep(0.3)
+    MockRtMidiBackend.available_ports = ["Keyboard A"]
+    assert coord.poll_midi_connection() == "reconnected"
+    MockRtMidiBackend.active_instance.emit([MIDI_CONTINUE])
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and coord.is_free_running():
+        time.sleep(0.01)
+
+    assert coord.is_free_running() is False
+    assert engine.stops == stops_before
+    last_bpm, _, _ = engine.syncs[-1]
+    assert last_bpm == pytest.approx(133.0, abs=1.0)
+
+
+def test_resync_advances_counter_when_audio_snapshot_has_no_position():
+    """Position-agnostic audio doubles still get a fast-forwarded, non-stale count."""
+    MockRtMidiBackend.available_ports = ["Keyboard A"]
+    MockRtMidiBackend.active_instance = None
+
+    source = RtMidiSource(midi_in_factory=MockRtMidiBackend)
+    engine = RecordingFakeEngine()  # total_pulses stays 0
+    coord = SyncCoordinator(engine, initial_bpm=120.0)
+    coord.attach_midi_source(source, port_index=0, is_simulated=False)
+    MockRtMidiBackend.active_instance.emit([MIDI_START])
+    deadline = time.monotonic() + 0.5
+    while time.monotonic() < deadline:
+        MockRtMidiBackend.active_instance.emit([MIDI_CLOCK])
+        time.sleep(0.005)
+
+    pre_gap = coord.get_midi_diagnostics().clock_pulse_count
+    stops_before = engine.stops
+
+    MockRtMidiBackend.available_ports = []
+    assert coord.poll_midi_connection() == "lost"
+    assert engine.stops == stops_before
+
+    time.sleep(0.5)
+    MockRtMidiBackend.available_ports = ["Keyboard A"]
+    assert coord.poll_midi_connection() == "reconnected"
+    MockRtMidiBackend.active_instance.emit([MIDI_CONTINUE])
+    deadline = time.monotonic() + 1.0
+    while time.monotonic() < deadline and coord.is_free_running():
+        time.sleep(0.01)
+
+    assert coord.is_free_running() is False
+    assert engine.stops == stops_before
+    assert engine.syncs[-1][1] > pre_gap  # fast-forwarded past the outage
+
+
 def test_device_replacement_auto_switches_without_stopping_click():
     """When the keyboard is unplugged and another MIDI device appears, the click
     keeps running and switches to the new device without stopping."""

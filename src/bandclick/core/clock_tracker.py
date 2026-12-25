@@ -156,6 +156,44 @@ class MidiClockTracker:
             self._step_dir = 0
             self._saw_outlier = False
 
+    def set_tempo(self, bpm: float) -> None:
+        """Update the estimated tempo without touching the pulse position."""
+        with self._lock:
+            self._estimated_bpm = max(MIN_BPM, min(MAX_BPM, float(bpm)))
+
+    def fast_forward(self, now: Optional[float] = None) -> None:
+        """Advance the pulse counter by elapsed time at the last known tempo.
+
+        Used when the audio snapshot doesn't expose a usable pulse position
+        (e.g. a test double): the click kept free-running through the gap, so
+        the tracker's frozen counter is fast-forwarded instead of reused.
+        """
+        now = time.perf_counter() if now is None else float(now)
+        with self._lock:
+            if self._last_clock_timestamp <= 0.0:
+                self._last_pulse_timestamp = now
+                self._last_event_timestamp = now
+                return
+            elapsed = now - self._last_clock_timestamp
+            if elapsed > 0.0:
+                pulses = int(round(elapsed * self._estimated_bpm * PPQN / 60.0))
+                if pulses > 0:
+                    self._midi_pulse_count += pulses
+            self._last_pulse_timestamp = now
+            self._last_clock_timestamp = now
+            self._last_event_timestamp = now
+            self._pulse_times.clear()
+            self._recent_deltas.clear()
+            self._outlier_times.clear()
+            self._step_detect_count = 0
+            self._step_dir = 0
+            self._saw_outlier = False
+
+    @property
+    def pulse_count(self) -> int:
+        with self._lock:
+            return self._midi_pulse_count
+
     def on_song_position(
         self,
         midi_beats_16th: int,

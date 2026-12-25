@@ -26,7 +26,9 @@ from bandclick.midi.base import MidiSourceBase
 class SyncCoordinator:
     """
     Connects any MidiSourceBase (live USB MIDI or TimingTestSimulator) to
-    MidiClockTracker and AudioEngineBase while keeping MIDI and audio threads decoupled.
+    MidiClockTracker and AudioEngineBase while keeping MIDI and audio threads
+    decoupled. A lost MIDI link never stops the click: it free-runs and
+    re-syncs to the original device or another connected MIDI device.
     """
 
     def __init__(
@@ -67,10 +69,13 @@ class SyncCoordinator:
         auto_reconnect: bool = True,
     ) -> str:
         self.detach_midi_source(stop_audio=False)
-        self._tracker.reset()
+        snap = self._audio.get_transport_snapshot()
+        # Preserve the current tempo when swapping devices instead of resetting
+        # to the coordinator's default BPM.
+        self._tracker.reset(initial_bpm=snap.bpm)
         # If the click is already running, keep it free-running until the new
         # source's first clock/continue re-anchors it to the current position.
-        self._resync_pending = self._audio.get_transport_snapshot().is_playing
+        self._resync_pending = snap.is_playing
         self._bind_callbacks(source)
         connected_name = source.open_port(port_index)
         self._midi_source = source
@@ -101,6 +106,7 @@ class SyncCoordinator:
             # Keep the click running at its current tempo/position when the
             # MIDI source is swapped or manually disconnected.
             self._free_run_audio()
+        self._resync_pending = False
         self._is_simulated = False
         self._preferred_port_name = None
         self._connection_lost = False
@@ -239,7 +245,15 @@ class SyncCoordinator:
         if not snap.is_playing:
             self._resync_pending = False
             return False
-        self._tracker.align_pulse_count(snap.total_pulses, timestamp)
+        # Adopt the click's current tempo first; incoming clocks refine it.
+        self._tracker.set_tempo(snap.bpm)
+        tracker_pulses = self._tracker.pulse_count
+        if snap.total_pulses > 0 or tracker_pulses == 0:
+            self._tracker.align_pulse_count(snap.total_pulses, timestamp)
+        else:
+            # The audio snapshot has no usable pulse position (e.g. a test
+            # double); fast-forward the frozen counter by the elapsed gap.
+            self._tracker.fast_forward(timestamp)
         self._resync_pending = False
         return True
 
