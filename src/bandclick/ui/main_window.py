@@ -275,7 +275,7 @@ class MainWindow(QMainWindow):
         brand_col.addLayout(brand_top_row)
 
         self._status_badge = QLabel("STOPPED")
-        self._status_badge.setAlignment(Qt.AlignLeft)
+        self._status_badge.setAlignment(Qt.AlignCenter)
         self._status_badge.setFixedWidth(150)
         self._status_badge.setFixedHeight(22)
         brand_col.addWidget(self._status_badge)
@@ -384,7 +384,7 @@ class MainWindow(QMainWindow):
 
     def _build_meter_device(self) -> QGroupBox:
         """Modern time signature, beat grouping, subdivision, and accent toggles."""
-        box = QGroupBox("TIME SIGNATURE & BEAT GROUPING")
+        box = QGroupBox("TIME SIGNATURE && BEAT GROUPING")
         grid = QGridLayout(box)
         grid.setContentsMargins(12, 16, 12, 10)
         grid.setHorizontalSpacing(10)
@@ -403,6 +403,7 @@ class MainWindow(QMainWindow):
         self._num_spin = QSpinBox()
         self._num_spin.setRange(1, 32)
         self._num_spin.setValue(4)
+        self._num_spin.setAlignment(Qt.AlignCenter)
         self._num_spin.setFixedWidth(66)
         self._num_spin.setMinimumHeight(30)
         self._num_spin.valueChanged.connect(self._on_manual_num_denom_changed)
@@ -483,7 +484,7 @@ class MainWindow(QMainWindow):
         return box
 
     def _build_io_device(self) -> QGroupBox:
-        box = QGroupBox("MIDI & WASAPI AUDIO I/O")
+        box = QGroupBox("MIDI && WASAPI AUDIO I/O")
         grid = QGridLayout(box)
         grid.setContentsMargins(12, 16, 12, 10)
         grid.setSpacing(10)
@@ -546,7 +547,7 @@ class MainWindow(QMainWindow):
         return box
 
     def _build_mixer_rack(self) -> QGroupBox:
-        box = QGroupBox("CLICK SYNTHESIZER & MIXER CONSOLE")
+        box = QGroupBox("CLICK SYNTHESIZER && MIXER CONSOLE")
         outer = QVBoxLayout(box)
         outer.setContentsMargins(12, 16, 12, 10)
         outer.setSpacing(10)
@@ -626,7 +627,7 @@ class MainWindow(QMainWindow):
 
         self._sub_note_combo = self._make_note_combo("G4")
         self._sub_pan_knob = RotaryKnob(
-            label="SUBDIVISION PAN",
+            label="SUBDIV PAN",
             minimum=-1.0,
             maximum=1.0,
             default=0.0,
@@ -707,7 +708,7 @@ class MainWindow(QMainWindow):
         strip.setObjectName("ChannelStrip")
         col = QVBoxLayout(strip)
         col.setContentsMargins(10, 10, 10, 10)
-        col.setSpacing(8)
+        col.setSpacing(6)
         col.setAlignment(Qt.AlignHCenter)
 
         hdr = QLabel(title)
@@ -724,11 +725,17 @@ class MainWindow(QMainWindow):
             note_lbl.setAlignment(Qt.AlignCenter)
             note_lbl.setStyleSheet(f"color: {TEXT_DIM}; font-size: 7.5pt; letter-spacing: 1px;")
             col.addWidget(note_lbl)
+            note_combo.setFixedHeight(28)
             col.addWidget(note_combo)
         else:
+            route_lbl = QLabel("ROUTING")
+            route_lbl.setAlignment(Qt.AlignCenter)
+            route_lbl.setStyleSheet(f"color: {TEXT_DIM}; font-size: 7.5pt; letter-spacing: 1px;")
+            col.addWidget(route_lbl)
             out_lbl = QLabel("OUT 1/2")
+            out_lbl.setMinimumWidth(184)
             out_lbl.setAlignment(Qt.AlignCenter)
-            out_lbl.setFixedHeight(44)
+            out_lbl.setFixedHeight(28)
             out_lbl.setStyleSheet(
                 f"color: {GREEN}; background-color: {WELL}; "
                 f"border: 1px solid #111111; border-radius: 4px; font-family: Consolas; font-size: 9pt;"
@@ -738,21 +745,19 @@ class MainWindow(QMainWindow):
         # Knob label above the dial.
         knob_lbl = QLabel(knob._label)
         knob_lbl.setAlignment(Qt.AlignCenter)
-        knob_lbl.setStyleSheet(f"color: {TEXT_DIM}; font-size: 7.5pt; letter-spacing: 0.5px;")
-        col.addWidget(knob_lbl)
+        knob_lbl.setContentsMargins(8, 6, 8, 6)
+        knob_lbl.setStyleSheet(f"color: {TEXT_DIM}; font-size: 7pt;")
+        col.addWidget(knob_lbl, 0, Qt.AlignHCenter)
 
-        knob_wrap = QHBoxLayout()
-        knob_wrap.setAlignment(Qt.AlignCenter)
-        knob_wrap.addWidget(knob)
-        col.addLayout(knob_wrap)
+        col.addWidget(knob, 0, Qt.AlignHCenter)
 
         # Knob value readout below the dial.
         knob_val_lbl = QLabel(knob._formatter(knob.value()))
         knob_val_lbl.setAlignment(Qt.AlignCenter)
         knob_val_lbl.setFont(QFont("Consolas", 8.5))
+        knob_val_lbl.setContentsMargins(8, 4, 8, 4)
         knob_val_lbl.setStyleSheet(f"color: {knob._accent_color.name()};")
-        knob_val_lbl.setFixedHeight(14)
-        col.addWidget(knob_val_lbl)
+        col.addWidget(knob_val_lbl, 0, Qt.AlignHCenter)
 
         # Keep the value readout in sync as the knob is dragged.
         knob.valueChanged.connect(
@@ -761,9 +766,11 @@ class MainWindow(QMainWindow):
 
         fm_row = QHBoxLayout()
         fm_row.setSpacing(6)
-        fm_row.setAlignment(Qt.AlignCenter)
+        fm_row.addStretch(1)
         fm_row.addWidget(fader)
         fm_row.addWidget(meter)
+        fm_row.addStretch(1)
+        fm_row.setContentsMargins(0, 0, 0, 16)
         col.addLayout(fm_row, stretch=1)
 
         return strip
@@ -1066,9 +1073,9 @@ class MainWindow(QMainWindow):
 
             knob.valueChanged.connect(_make_value_updater(knob, value_lbl))
 
-            cell.addWidget(lbl)
-            cell.addWidget(knob)
-            cell.addWidget(value_lbl)
+            cell.addWidget(lbl, 0, Qt.AlignHCenter)
+            cell.addWidget(knob, 0, Qt.AlignHCenter)
+            cell.addWidget(value_lbl, 0, Qt.AlignHCenter)
             bar_grid.addLayout(cell, 0, col, alignment=Qt.AlignHCenter)
             setattr(self, bar_attr, knob)
             setattr(self, f"{bar_attr}_value", value_lbl)
@@ -1090,9 +1097,11 @@ class MainWindow(QMainWindow):
         sub_col = QVBoxLayout()
         sub_col.setSpacing(6)
         sub_lbl = QLabel("SUBDIVISION")
-        sub_lbl.setAlignment(Qt.AlignCenter)
+        sub_lbl.setAlignment(Qt.AlignLeft)
         sub_lbl.setStyleSheet(f"color: #C2C7CE; font-size: 9pt; letter-spacing: 0.5px;")
         self._metro_subdiv_combo = QComboBox()
+        self._metro_subdiv_combo.setMinimumWidth(140)
+        self._metro_subdiv_combo.setMinimumHeight(30)
         self._metro_subdiv_combo.addItem("None", SubdivisionMode.NONE)
         self._metro_subdiv_combo.addItem("8th", SubdivisionMode.EIGHTH)
         self._metro_subdiv_combo.addItem("Triplet", SubdivisionMode.TRIPLET)
@@ -1105,9 +1114,11 @@ class MainWindow(QMainWindow):
         sound_col = QVBoxLayout()
         sound_col.setSpacing(6)
         sound_lbl = QLabel("CLICK SOUND")
-        sound_lbl.setAlignment(Qt.AlignCenter)
+        sound_lbl.setAlignment(Qt.AlignLeft)
         sound_lbl.setStyleSheet(f"color: #C2C7CE; font-size: 9pt; letter-spacing: 0.5px;")
         self._metro_sound_combo = QComboBox()
+        self._metro_sound_combo.setMinimumWidth(150)
+        self._metro_sound_combo.setMinimumHeight(30)
         for preset in ClickSoundPreset:
             self._metro_sound_combo.addItem(preset.value, preset)
         self._metro_sound_combo.currentIndexChanged.connect(self._on_metronome_sound_preset_changed)
@@ -1117,14 +1128,15 @@ class MainWindow(QMainWindow):
 
         accent_col = QVBoxLayout()
         accent_col.setSpacing(6)
-        accent_col.setAlignment(Qt.AlignCenter)
+        accent_col.setAlignment(Qt.AlignLeft | Qt.AlignVCenter)
+        self._metro_countin_lbl = QLabel("COUNT-IN")
+        self._metro_countin_lbl.setAlignment(Qt.AlignLeft)
+        self._metro_countin_lbl.setStyleSheet(f"color: #C2C7CE; font-size: 9pt; letter-spacing: 0.5px;")
         self._metro_accent_check = QCheckBox("Accent first beat")
         self._metro_accent_check.setChecked(True)
-        accent_col.addWidget(self._metro_accent_check)
-        self._metro_countin_lbl = QLabel("COUNT-IN")
-        self._metro_countin_lbl.setAlignment(Qt.AlignCenter)
-        self._metro_countin_lbl.setStyleSheet(f"color: #C2C7CE; font-size: 9pt; letter-spacing: 0.5px;")
+        self._metro_accent_check.setMinimumHeight(30)
         accent_col.addWidget(self._metro_countin_lbl)
+        accent_col.addWidget(self._metro_accent_check)
         r3.addLayout(accent_col)
 
         r3.addStretch(1)
